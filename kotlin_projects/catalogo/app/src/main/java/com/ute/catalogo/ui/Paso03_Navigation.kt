@@ -1,41 +1,36 @@
 // ui/Paso03_Navigation.kt
 package com.ute.catalogo.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.*
+import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import com.ute.catalogo.model.Producto
-import com.ute.catalogo.model.productosDeMuestra
+import androidx.navigation.navArgument
 import com.ute.catalogo.ui.theme.CatalogoTheme
 import com.ute.catalogo.viewmodel.ProductosViewModel
-import com.ute.catalogo.viewmodel.UiState
 
-// ── Definición de rutas ──────────────────────────────────────────────────────
+// Sealed class de rutas — evita strings mágicos dispersos en el código
 sealed class Ruta(val path: String) {
     object Lista : Ruta("productos")
-    object Detalle : Ruta("productos/{id}") {
-        // Función helper que genera la ruta con el id real
+    object Detalle : Ruta("productos/{productoId}") {
         fun conId(id: Int) = "productos/$id"
     }
+    object Categorias : Ruta("categorias")
     object Perfil : Ruta("perfil")
 }
 
-// Modelo del ítem de NavigationBar — separar datos de presentación
+// Datos de cada pestaña del Bottom Navigation Bar
 data class ItemNav(
     val ruta: Ruta,
     val etiqueta: String,
@@ -43,44 +38,49 @@ data class ItemNav(
     val iconoInactivo: ImageVector
 )
 
-// ── Composable raíz del paso 3 ───────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Paso03_NavigationScreen() {
-    // rememberNavController crea el controlador atado a este composable
+fun Paso03_NavigationScreen(vm: ProductosViewModel = viewModel()) {
     val navController = rememberNavController()
-
-    // currentBackStackEntryAsState: State que se actualiza en cada navegación
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
 
+    val rutasRaiz = listOf(Ruta.Lista.path, Ruta.Categorias.path, Ruta.Perfil.path)
+
     val itemsNav = listOf(
-        ItemNav(Ruta.Lista, "Productos", Icons.Filled.Inventory, Icons.Outlined.Inventory),
-        ItemNav(Ruta.Perfil, "Perfil", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle),
+        ItemNav(Ruta.Lista, "Productos", Icons.Filled.ShoppingBag, Icons.Outlined.ShoppingBag),
+        ItemNav(Ruta.Categorias, "Categorías", Icons.Filled.Category, Icons.Outlined.Category),
+        ItemNav(Ruta.Perfil, "Perfil", Icons.Filled.Person, Icons.Outlined.Person)
     )
 
-    // Solo mostramos la NavigationBar en pantallas de nivel raíz
-    val rutasConBar = listOf(Ruta.Lista.path, Ruta.Perfil.path)
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
+    val busqueda by vm.busqueda.collectAsStateWithLifecycle()
+    var busquedaLocal by rememberSaveable { mutableStateOf(busqueda) }
+
+    LaunchedEffect(busqueda) {
+        if (busquedaLocal != busqueda) {
+            busquedaLocal = busqueda
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    // El título cambia según la ruta actual
                     Text(
-                        when (rutaActual) {
-                            Ruta.Lista.path -> "Catálogo"
-                            Ruta.Perfil.path -> "Perfil"
+                        text = when {
+                            rutaActual == Ruta.Lista.path -> "Catálogo"
+                            rutaActual == Ruta.Categorias.path -> "Categorías"
+                            rutaActual == Ruta.Perfil.path -> "Perfil"
                             else -> "Detalle"
                         },
                         fontWeight = FontWeight.Bold
                     )
                 },
-                // Botón atrás — solo en pantallas de detalle
                 navigationIcon = {
-                    if (rutaActual !in rutasConBar) {
+                    if (rutaActual !in rutasRaiz) {
                         IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.Default.ArrowBack, "Volver")
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
                         }
                     }
                 },
@@ -91,16 +91,14 @@ fun Paso03_NavigationScreen() {
             )
         },
         bottomBar = {
-            // NavigationBar visible solo en pantallas raíz
-            if (rutaActual in rutasConBar) {
+            if (rutaActual in rutasRaiz) {
                 NavigationBar {
                     itemsNav.forEach { item ->
-                        val sel = rutaActual == item.ruta.path
+                        val seleccionada = rutaActual == item.ruta.path
                         NavigationBarItem(
-                            selected = sel,
+                            selected = seleccionada,
                             onClick = {
                                 navController.navigate(item.ruta.path) {
-                                    // Evita acumular la misma pantalla en el stack
                                     popUpTo(navController.graph.startDestinationId) {
                                         saveState = true
                                     }
@@ -110,8 +108,8 @@ fun Paso03_NavigationScreen() {
                             },
                             icon = {
                                 Icon(
-                                    if (sel) item.iconoActivo else item.iconoInactivo,
-                                    item.etiqueta
+                                    imageVector = if (seleccionada) item.iconoActivo else item.iconoInactivo,
+                                    contentDescription = item.etiqueta
                                 )
                             },
                             label = { Text(item.etiqueta) }
@@ -121,46 +119,41 @@ fun Paso03_NavigationScreen() {
             }
         }
     ) { paddingValues ->
-        // NavHost define el grafo completo de navegación
         NavHost(
             navController = navController,
             startDestination = Ruta.Lista.path,
             modifier = Modifier.padding(paddingValues)
         ) {
-            // ── Ruta: lista de productos ───────────────────────────────────
             composable(Ruta.Lista.path) {
-                val vm: ProductosViewModel = viewModel()
-                val uiState by vm.uiState.collectAsStateWithLifecycle()
-                val busqueda by vm.busqueda.collectAsStateWithLifecycle()
-
                 ListaProductosContent(
                     uiState = uiState,
-                    busqueda = busqueda,
-                    onBusqueda = { vm.actualizarBusqueda(it) },
+                    busqueda = busquedaLocal,
+                    onBusqueda = { texto ->
+                        busquedaLocal = texto
+                        vm.actualizarBusqueda(texto)
+                    },
                     onRecargar = { vm.recargar() },
                     onVerDetalle = { id ->
-                        // Navegamos pasando el id en la ruta
                         navController.navigate(Ruta.Detalle.conId(id))
                     }
                 )
             }
 
-            // ── Ruta: detalle — recibe 'id' como argumento ─────────────────
             composable(
                 route = Ruta.Detalle.path,
-                arguments = listOf(
-                    navArgument("id") { type = NavType.IntType }
-                )
-            ) { backStackEntry ->
-                // Extraemos el argumento del back stack
-                val id = backStackEntry.arguments?.getInt("id") ?: return@composable
+                arguments = listOf(navArgument("productoId") { type = NavType.IntType })
+            ) { entry ->
+                val productoId = entry.arguments?.getInt("productoId") ?: return@composable
                 DetalleProductoSimple(
-                    productoId = id,
+                    productoId = productoId,
                     onVolver = { navController.popBackStack() }
                 )
             }
 
-            // ── Ruta: perfil ───────────────────────────────────────────────
+            composable(Ruta.Categorias.path) {
+                PantallaCategoria()
+            }
+
             composable(Ruta.Perfil.path) {
                 PantallaPerfilSimple()
             }
@@ -168,124 +161,10 @@ fun Paso03_NavigationScreen() {
     }
 }
 
-// ── Pantallas internas del Paso 3 ────────────────────────────────────────────
-
-@Composable
-private fun ListaProductosContent(
-    uiState: UiState<List<Producto>>,
-    busqueda: String,
-    onBusqueda: (String) -> Unit,
-    onRecargar: () -> Unit,
-    onVerDetalle: (Int) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = busqueda,
-            onValueChange = onBusqueda,
-            placeholder = { Text("Buscar...") },
-            leadingIcon = { Icon(Icons.Default.Search, null) },
-            trailingIcon = {
-                if (busqueda.isNotEmpty())
-                    IconButton(onClick = { onBusqueda("") }) {
-                        Icon(Icons.Default.Clear, "Limpiar")
-                    }
-            },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        )
-
-        when (val estado = uiState) {
-            is UiState.Loading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-            is UiState.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(estado.message, color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = onRecargar) { Text("Reintentar") }
-                    }
-                }
-            }
-            is UiState.Success -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(estado.data, key = { it.id }) { producto ->
-                        TarjetaProductoSimplePerez(
-                            producto = producto,
-                            // Al hacer click, navegamos al detalle con el id
-                            onClick = { onVerDetalle(producto.id) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetalleProductoSimple(productoId: Int, onVolver: () -> Unit) {
-    // En el Paso 4 esto vendrá de un DetalleViewModel
-    val producto = productosDeMuestra.find { it.id == productoId }
-
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        if (producto == null) {
-            Text("Producto #$productoId no encontrado")
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    producto.nombre,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("Categoría: ${producto.categoria}")
-                Text(
-                    "Precio: $${"%.2f".format(producto.precio)}",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text("Stock: ${producto.stock}")
-                OutlinedButton(onClick = onVolver, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.ArrowBack, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Volver a la lista")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PantallaPerfilSimple() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                Icons.Default.AccountCircle,
-                null,
-                Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                "Mi Perfil",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text("Usuario de ejemplo", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
-fun Paso03_Preview() {
-    CatalogoTheme { Paso03_NavigationScreen() }
+fun Paso03_Navigation_Preview() {
+    CatalogoTheme {
+        Paso03_NavigationScreen()
+    }
 }
