@@ -11,22 +11,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                // ── Ejercicios anteriores ─────────────────────────────────
-                // EjercicioTrapecio()
-                // CalculadoraCompra()
-                // ConteoConBoton()
+                // ── Ejercicios de conferencias y salas (_mp) ──────────────
+                // EjercicioTrapecio_mp()
+                // CalculadoraReservaSala_mp()
+                // ConteoTurnosConferencia_mp()
 
-                // ── Guía de Contactos (descomenta el paso que quieras ver) ─
-                // Paso01_TextFieldScreen()
-                // Paso02_CardScreen()
-                // EjercicioBasicoLazyColumn()
-                 Paso03_LazyColumnScreen()
-                // EjercicioBasicoScaffold()
-                // Paso04_ScaffoldScreen()
-                // EjercicioBasicoNavigationBar()
-                // Paso05_NavBarScreen()
-                // EjercicioBasicoDialog()
-                // Paso06_DialogosScreen()
+                // ── Guía de Conferencias y Asistentes _mp (descomenta el paso que quieras ver) ──
+                // Paso01_TextFieldScreen_mp()
+                // Paso02_CardScreen_mp()
+                // EjercicioBasicoLazyColumn_mp()
+                Paso03_LazyColumnScreen_mp()
+                // EjercicioBasicoScaffold_mp()
+                // Paso04_ScaffoldScreen_mp()
+                // EjercicioBasicoNavigationBar_mp()
+                // Paso05_NavBarScreen_mp()
+                // EjercicioBasicoDialog_mp()
+                // Paso06_DialogosScreen_mp()
             }
         }
     }
