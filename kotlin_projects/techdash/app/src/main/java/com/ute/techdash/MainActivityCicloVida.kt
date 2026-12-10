@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.ute.techdash.ui.theme.techDashTheme
+import com.ute.techdash.ui.theme.TechDashTheme
 
 class MainActivityCicloVida : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
