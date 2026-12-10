@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.ute.techdash.ui.hardware.gps.PantallaGPS
+import com.ute.techdash.ui.TechDashNavGraph
 import com.ute.techdash.ui.theme.TechDashTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TechDashTheme {
-                PantallaGPS()
+                TechDashNavGraph()
             }
         }
     }
