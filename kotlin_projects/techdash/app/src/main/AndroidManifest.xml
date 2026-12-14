@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Permisos peligrosos — requieren diálogo en runtime -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -20,9 +21,6 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Android 9–12 (API 28–32) — galería legacy y acceso a archivos de video -->
     <uses-permission
@@ -42,6 +40,48 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TechDash">
+
+        <receiver
+            android:name=".notificaciones.AccionesNotificacionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ute.techdash.ACCION_COMPLETAR" />
+                <action android:name="com.ute.techdash.ACCION_ELIMINAR" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".ui.notificaciones.AccionesNotificacionReceiverMp"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="CONFIRMAR_ACREDITACION_MP" />
+                <action android:name="POSPONER_AVISO_MP" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".notificaciones.MiFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".ui.notificaciones.MiFirebaseMessagingServiceMp"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".ui.media.ReproduccionServiceMp"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".MainActivity"
