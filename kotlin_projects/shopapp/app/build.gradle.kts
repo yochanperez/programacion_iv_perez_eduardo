@@ -22,11 +22,11 @@ val apiBaseUrl = localProperties.getProperty(
 )
 
 android {
-    namespace = "com.ruiz.shopapp"
+    namespace = "com.perez.shopapp"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ruiz.shopapp"
+        applicationId = "com.perez.shopapp"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
