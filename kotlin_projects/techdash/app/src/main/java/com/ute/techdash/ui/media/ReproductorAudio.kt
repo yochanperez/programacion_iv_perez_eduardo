@@ -73,7 +73,6 @@ fun ReproductorAudio(
 ) {
     val context = LocalContext.current
 
-    // Reproductor con toda la playlist cargada
     val reproductor = remember {
         ExoPlayer.Builder(context).build().apply {
             val items = playlist.map { pista ->
@@ -99,7 +98,6 @@ fun ReproductorAudio(
         onDispose { reproductor.release() }
     }
 
-    // Estado reactivo
     var indiceActual by remember { mutableIntStateOf(0) }
     var reproduciendo by remember { mutableStateOf(false) }
     var progreso by remember { mutableFloatStateOf(0f) }
@@ -128,7 +126,6 @@ fun ReproductorAudio(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        // Portada
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -156,7 +153,6 @@ fun ReproductorAudio(
 
         Spacer(Modifier.height(24.dp))
 
-        // Título y artista
         Text(
             text = pistaActual?.titulo ?: "Sin título",
             style = MaterialTheme.typography.titleLarge,
@@ -172,7 +168,6 @@ fun ReproductorAudio(
 
         Spacer(Modifier.height(16.dp))
 
-        // Barra de progreso
         Slider(
             value = progreso,
             onValueChange = { reproductor.seekTo((it * duracion).toLong()) },
@@ -196,13 +191,11 @@ fun ReproductorAudio(
 
         Spacer(Modifier.height(8.dp))
 
-        // Controles de reproducción
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Mezclar
             IconButton(onClick = {
                 mezclado = !mezclado
                 reproductor.shuffleModeEnabled = mezclado
@@ -215,7 +208,6 @@ fun ReproductorAudio(
                 )
             }
 
-            // Anterior
             IconButton(
                 onClick = { reproductor.seekToPreviousMediaItem() },
                 enabled = reproductor.hasPreviousMediaItem()
@@ -227,7 +219,6 @@ fun ReproductorAudio(
                 )
             }
 
-            // Play / Pause
             FilledIconButton(
                 onClick = {
                     if (reproductor.isPlaying) reproductor.pause()
@@ -242,7 +233,6 @@ fun ReproductorAudio(
                 )
             }
 
-            // Siguiente
             IconButton(
                 onClick = { reproductor.seekToNextMediaItem() },
                 enabled = reproductor.hasNextMediaItem()
@@ -254,7 +244,6 @@ fun ReproductorAudio(
                 )
             }
 
-            // Repetir
             IconButton(onClick = {
                 modoRepeticion = when (modoRepeticion) {
                     Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
@@ -279,7 +268,6 @@ fun ReproductorAudio(
 
         Spacer(Modifier.height(16.dp))
 
-        // Lista de pistas
         Text(
             text = "Lista de reproducción",
             style = MaterialTheme.typography.labelLarge,
@@ -297,7 +285,7 @@ fun ReproductorAudio(
                         if (esActual) MaterialTheme.colorScheme.primaryContainer
                         else Color.Transparent
                     )
-                    .clickable { reproductor.seekToMediaItem(index) }
+                    .clickable { reproductor.seekTo(index, 0L) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

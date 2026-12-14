@@ -130,7 +130,6 @@ fun ReproductorAudioMp(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        // Portada de la ponencia / sala
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,7 +157,6 @@ fun ReproductorAudioMp(
 
         Spacer(Modifier.height(20.dp))
 
-        // Título de la ponencia, ponente, sala y horario
         Text(
             text = sesionActual?.tituloPonencia ?: "Sin sesión seleccionada",
             style = MaterialTheme.typography.titleLarge,
@@ -182,7 +180,6 @@ fun ReproductorAudioMp(
 
         Spacer(Modifier.height(16.dp))
 
-        // Barra de progreso
         Slider(
             value = progreso,
             onValueChange = {
@@ -210,7 +207,6 @@ fun ReproductorAudioMp(
 
         Spacer(Modifier.height(8.dp))
 
-        // Controles de reproducción
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -304,7 +300,7 @@ fun ReproductorAudioMp(
                         if (esActual) MaterialTheme.colorScheme.primaryContainer
                         else Color.Transparent
                     )
-                    .clickable { reproductor.seekToMediaItem(index) }
+                    .clickable { reproductor.seekTo(index, 0L) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

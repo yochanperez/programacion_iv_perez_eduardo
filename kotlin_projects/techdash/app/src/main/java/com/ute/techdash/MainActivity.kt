@@ -44,18 +44,14 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.ute.techdash.notificaciones.crearCanalesNotificacion
 import com.ute.techdash.ui.NavGraphMp
 import com.ute.techdash.ui.media.PantallaAudio
 import com.ute.techdash.ui.notificaciones.PantallaConfigFCM
 import com.ute.techdash.ui.notificaciones.PantallaNotificacionesLocales
-import com.ute.techdash.ui.notificaciones.crearCanalesNotificacionMp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        crearCanalesNotificacion(this)
-        crearCanalesNotificacionMp(this)
         setContent {
             MaterialTheme {
                 TechDashApp()
@@ -94,8 +90,6 @@ fun TechDashApp() {
         if (modoEventosMp) {
             NavGraphMp(modifier = Modifier.weight(1f))
         } else {
-            // Si ya tienes ConectividadRepository y BannerConectividad en tu paquete,
-            // colócalos aquí arriba fuera del NavHost para que envuelvan toda la app.
             NavHost(
                 navController = navController,
                 startDestination = "dashboard",
@@ -105,9 +99,6 @@ fun TechDashApp() {
                 composable("notificaciones") { PantallaNotificacionesLocales() }
                 composable("fcm") { PantallaConfigFCM() }
                 composable("streaming") { PantallaAudio() }
-                // Descomenta o añade tus pantallas cuando estén en este paquete:
-                // composable("gps") { PantallaGPS() }
-                // composable("sensores") { PantallaSensores() }
             }
         }
     }

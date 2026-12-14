@@ -1,4 +1,4 @@
-package com.ute.techdash.notificaciones
+package com.ute.techdash.ui.notificaciones
 
 import android.app.ActivityManager
 import android.content.Intent
@@ -57,7 +57,7 @@ class MiFirebaseMessagingService : FirebaseMessagingService() {
         val appProcesses = activityManager.runningAppProcesses ?: return false
         return appProcesses.any {
             it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND &&
-                it.processName == packageName
+                    it.processName == packageName
         }
     }
 }

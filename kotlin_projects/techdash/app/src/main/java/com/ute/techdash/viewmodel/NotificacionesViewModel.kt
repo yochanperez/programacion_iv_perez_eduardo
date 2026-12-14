@@ -3,7 +3,7 @@ package com.ute.techdash.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.ute.techdash.notificaciones.TokenFcmRepository
+import com.ute.techdash.ui.notificaciones.TokenFcmRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,5 +1,6 @@
 package com.ute.techdash.ui.media
 
+import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,8 +56,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 /**
@@ -106,9 +107,20 @@ fun ReproductorVideoUrlMp(
     }
 
     Box(modifier = modifier.background(Color.Black)) {
-        PlayerSurface(
-            player = reproductor,
-            surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = reproductor
+                    useController = false
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            },
+            update = { view ->
+                view.player = reproductor
+            },
             modifier = Modifier.fillMaxSize()
         )
         ControlesReproductorMp(
@@ -180,7 +192,6 @@ fun ControlesReproductorMp(
             )
         }
 
-        // Indicador superior de sala y estado en vivo
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn(),

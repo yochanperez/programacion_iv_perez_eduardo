@@ -1,4 +1,5 @@
-// 📁 Nuevo archivo → notificaciones/AccionesNotificacionReceiver.kt
+package com.ute.techdash.ui.notificaciones
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,7 @@ class AccionesNotificacionReceiver : BroadcastReceiver() {
                 println("Tarea $tareaId marcada como completada desde notificación")
                 NotificacionesHelper.cancelar(context, notifId)
             }
-            "ELIMINAR_TAREA"  -> {
+            "ELIMINAR_TAREA" -> {
                 println("Tarea $tareaId eliminada desde notificación")
                 NotificacionesHelper.cancelar(context, notifId)
             }

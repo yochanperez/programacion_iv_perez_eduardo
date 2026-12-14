@@ -1,5 +1,6 @@
 package com.ute.techdash.ui.media
 
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.PlayerView
 
 /**
  * Reproductor de video para sesiones y transmisiones de sala con manejo de errores
@@ -118,9 +119,20 @@ fun ReproductorConManejadorErroresMp(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
         ) {
-            PlayerSurface(
-                player = reproductor,
-                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = reproductor
+                        useController = false
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { view ->
+                    view.player = reproductor
+                },
                 modifier = Modifier.fillMaxSize()
             )
             ControlesReproductorMp(

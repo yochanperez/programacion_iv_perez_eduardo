@@ -1,5 +1,6 @@
 package com.ute.techdash.ui.media
 
+import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,8 +53,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 @Composable
@@ -63,7 +64,6 @@ fun ReproductorVideoUrl(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // El reproductor se recrea si cambia la URL
     val reproductor = remember(url) {
         ExoPlayer.Builder(context).build().apply {
             val item = MediaItem.Builder()
@@ -80,7 +80,6 @@ fun ReproductorVideoUrl(
         }
     }
 
-    // Pausar/reanudar con el ciclo de vida y liberar recursos al salir
     DisposableEffect(lifecycleOwner, reproductor) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -97,9 +96,20 @@ fun ReproductorVideoUrl(
     }
 
     Box(modifier = modifier.background(Color.Black)) {
-        PlayerSurface(
-            player = reproductor,
-            surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = reproductor
+                    useController = false
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            },
+            update = { view ->
+                view.player = reproductor
+            },
             modifier = Modifier.fillMaxSize()
         )
         ControlesReproductor(reproductor = reproductor)
@@ -114,7 +124,6 @@ fun ControlesReproductor(reproductor: Player) {
     var duracion by remember { mutableLongStateOf(0L) }
     var visible by remember { mutableStateOf(true) }
 
-    // Ocultar controles automáticamente tras 3 segundos de inactividad
     LaunchedEffect(visible) {
         if (visible) {
             delay(3_000L)
@@ -122,7 +131,6 @@ fun ControlesReproductor(reproductor: Player) {
         }
     }
 
-    // Actualizar estado del reproductor
     LaunchedEffect(reproductor) {
         while (true) {
             reproduciendo = reproductor.isPlaying
@@ -137,7 +145,6 @@ fun ControlesReproductor(reproductor: Player) {
         }
     }
 
-    // Listener para detectar eventos del reproductor
     DisposableEffect(reproductor) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -152,13 +159,11 @@ fun ControlesReproductor(reproductor: Player) {
         onDispose { reproductor.removeListener(listener) }
     }
 
-    // Capa de controles — tap para mostrar/ocultar
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clickable { visible = !visible }
     ) {
-        // Spinner de buffering
         if (buffering) {
             CircularProgressIndicator(
                 color = Color.White,
@@ -168,7 +173,6 @@ fun ControlesReproductor(reproductor: Player) {
             )
         }
 
-        // Controles visibles
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn(),
@@ -185,7 +189,6 @@ fun ControlesReproductor(reproductor: Player) {
                     )
                     .padding(16.dp)
             ) {
-                // Barra de progreso interactiva
                 Slider(
                     value = progreso,
                     onValueChange = { valor ->
@@ -203,14 +206,12 @@ fun ControlesReproductor(reproductor: Player) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Tiempo
                     Text(
                         text = "${formatearTiempo(reproductor.currentPosition)} / ${formatearTiempo(duracion)}",
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall
                     )
 
-                    // Botones centrales
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IconButton(onClick = {
                             reproductor.seekTo(
@@ -257,7 +258,6 @@ fun ControlesReproductor(reproductor: Player) {
                         }
                     }
 
-                    // Silenciar
                     IconButton(onClick = {
                         reproductor.volume = if (reproductor.volume > 0f) 0f else 1f
                     }) {
