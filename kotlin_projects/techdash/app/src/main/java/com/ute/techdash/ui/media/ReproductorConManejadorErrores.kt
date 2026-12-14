@@ -1,0 +1,121 @@
+package com.ute.techdash.ui.media
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+
+@Composable
+fun ReproductorConManejadorErrores(
+    url: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var estadoError by remember { mutableStateOf<String?>(null) }
+    var intentos by remember { mutableIntStateOf(0) }
+
+    val reproductor = remember(url, intentos) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(url))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(reproductor) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                estadoError = when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
+                        "Sin conexión a internet"
+                    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                        "Archivo no encontrado"
+                    PlaybackException.ERROR_CODE_TIMEOUT ->
+                        "Tiempo de espera agotado"
+                    else ->
+                        "Error de reproducción: ${error.message}"
+                }
+            }
+        }
+        reproductor.addListener(listener)
+        onDispose {
+            reproductor.removeListener(listener)
+            reproductor.release()
+        }
+    }
+
+    if (estadoError != null) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+            Text(
+                text = estadoError!!,
+                color = MaterialTheme.colorScheme.error
+            )
+            Button(onClick = {
+                estadoError = null
+                intentos++ // fuerza la recreación del reproductor vía remember(url, intentos)
+            }) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Reintentar")
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+        ) {
+            PlayerSurface(
+                player = reproductor,
+                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+                modifier = Modifier.fillMaxSize()
+            )
+            ControlesReproductor(reproductor)
+        }
+    }
+}
