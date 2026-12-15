@@ -1,4 +1,4 @@
-package com.perez.shopapp.theme
+package com.shopapp.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

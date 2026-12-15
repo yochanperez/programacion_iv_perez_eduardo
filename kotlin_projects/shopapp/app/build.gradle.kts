@@ -1,12 +1,12 @@
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.compose) apply false
-    alias(libs.plugins.hilt.android) apply false
-    alias(libs.plugins.kotlin.kapt) apply false
-    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt.android)
+    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 val localProperties = Properties()
@@ -22,11 +22,11 @@ val apiBaseUrl = localProperties.getProperty(
 )
 
 android {
-    namespace = "com.perez.shopapp"
+    namespace = "com.shopapp"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.perez.shopapp"
+        applicationId = "com.shopapp"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

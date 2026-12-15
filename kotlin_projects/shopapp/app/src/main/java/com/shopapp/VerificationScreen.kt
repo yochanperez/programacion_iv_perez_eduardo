@@ -1,4 +1,4 @@
-package com.perez.shopapp
+package com.shopapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,19 +27,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.perez.shopapp.theme.Accent
-import com.perez.shopapp.theme.Background
-import com.perez.shopapp.theme.Border
-import com.perez.shopapp.theme.BorderLight
-import com.perez.shopapp.theme.Error
-import com.perez.shopapp.theme.Info
-import com.perez.shopapp.theme.ShopAppTheme
-import com.perez.shopapp.theme.Success
-import com.perez.shopapp.theme.Surface
-import com.perez.shopapp.theme.TextFaint
-import com.perez.shopapp.theme.TextPrimary
-import com.perez.shopapp.theme.TextSecondary
-import com.perez.shopapp.theme.Warning
+import com.shopapp.theme.Accent
+import com.shopapp.theme.Background
+import com.shopapp.theme.Border
+import com.shopapp.theme.BorderLight
+import com.shopapp.theme.Error
+import com.shopapp.theme.Info
+import com.shopapp.theme.ShopAppTheme
+import com.shopapp.theme.Success
+import com.shopapp.theme.Surface
+import com.shopapp.theme.TextFaint
+import com.shopapp.theme.TextPrimary
+import com.shopapp.theme.TextSecondary
+import com.shopapp.theme.Warning
 
 @Composable
 fun VerificationScreen() {

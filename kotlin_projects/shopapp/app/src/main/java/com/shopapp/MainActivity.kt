@@ -1,4 +1,4 @@
-package com.perez.shopapp
+package com.shopapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.perez.shopapp.theme.ShopAppTheme
+import com.shopapp.theme.ShopAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
