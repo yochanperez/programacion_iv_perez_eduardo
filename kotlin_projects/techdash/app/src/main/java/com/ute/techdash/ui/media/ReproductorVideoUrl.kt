@@ -1,6 +1,6 @@
 package com.ute.techdash.ui.media
 
-import android.view.ViewGroup
+import android.view.TextureView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,16 +44,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 @Composable
@@ -63,6 +65,9 @@ fun ReproductorVideoUrl(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    var mensajeError by remember(url) { mutableStateOf<String?>(null) }
+    var reproduciaAntes by remember(url) { mutableStateOf(false) }
 
     val reproductor = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -75,57 +80,95 @@ fun ReproductorVideoUrl(
                 )
                 .build()
             setMediaItem(item)
-            prepare()
             playWhenReady = true
+            prepare()
+        }
+    }
+
+    DisposableEffect(reproductor) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                mensajeError = error.localizedMessage ?: "Error al cargar el video"
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    mensajeError = null
+                }
+            }
+        }
+        reproductor.addListener(listener)
+        onDispose {
+            reproductor.removeListener(listener)
+            reproductor.release()
         }
     }
 
     DisposableEffect(lifecycleOwner, reproductor) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> reproductor.play()
-                Lifecycle.Event.ON_PAUSE -> reproductor.pause()
+                Lifecycle.Event.ON_PAUSE -> {
+                    reproduciaAntes = reproductor.isPlaying || reproductor.playWhenReady
+                    reproductor.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (reproduciaAntes) {
+                        reproductor.play()
+                    }
+                }
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            reproductor.release()
         }
     }
 
     Box(modifier = modifier.background(Color.Black)) {
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = reproductor
-                    useController = false
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
+                TextureView(ctx).apply {
+                    reproductor.setVideoTextureView(this)
                 }
             },
-            update = { view ->
-                view.player = reproductor
+            update = { tv ->
+                reproductor.setVideoTextureView(tv)
+            },
+            onRelease = { tv ->
+                reproductor.clearVideoTextureView(tv)
             },
             modifier = Modifier.fillMaxSize()
         )
-        ControlesReproductor(reproductor = reproductor)
+
+        ControlesReproductor(
+            reproductor = reproductor,
+            mensajeError = mensajeError,
+            onReintentar = {
+                mensajeError = null
+                reproductor.seekTo(0L)
+                reproductor.playWhenReady = true
+                reproductor.prepare()
+            }
+        )
     }
 }
 
 @Composable
-fun ControlesReproductor(reproductor: Player) {
-    var reproduciendo by remember { mutableStateOf(reproductor.isPlaying) }
-    var progreso by remember { mutableFloatStateOf(0f) }
-    var buffering by remember { mutableStateOf(false) }
-    var duracion by remember { mutableLongStateOf(0L) }
+fun ControlesReproductor(
+    reproductor: Player,
+    mensajeError: String? = null,
+    onReintentar: (() -> Unit)? = null
+) {
+    var reproduciendo by remember(reproductor) { mutableStateOf(reproductor.isPlaying) }
+    var progreso by remember(reproductor) { mutableFloatStateOf(0f) }
+    var buffering by remember(reproductor) { mutableStateOf(false) }
+    var duracion by remember(reproductor) { mutableLongStateOf(0L) }
+    var posicion by remember(reproductor) { mutableLongStateOf(0L) }
     var visible by remember { mutableStateOf(true) }
 
-    LaunchedEffect(visible) {
-        if (visible) {
+    LaunchedEffect(visible, reproduciendo) {
+        if (visible && reproduciendo) {
             delay(3_000L)
             visible = false
         }
@@ -135,9 +178,11 @@ fun ControlesReproductor(reproductor: Player) {
         while (true) {
             reproduciendo = reproductor.isPlaying
             buffering = reproductor.playbackState == Player.STATE_BUFFERING
-            duracion = reproductor.duration.coerceAtLeast(0L)
+            val rawDuration = reproductor.duration
+            duracion = if (rawDuration != C.TIME_UNSET && rawDuration > 0L) rawDuration else 0L
+            posicion = reproductor.currentPosition.coerceAtLeast(0L)
             progreso = if (duracion > 0L) {
-                reproductor.currentPosition.toFloat() / duracion
+                (posicion.toFloat() / duracion.toFloat()).coerceIn(0f, 1f)
             } else {
                 0f
             }
@@ -164,7 +209,7 @@ fun ControlesReproductor(reproductor: Player) {
             .fillMaxSize()
             .clickable { visible = !visible }
     ) {
-        if (buffering) {
+        if (buffering && mensajeError == null) {
             CircularProgressIndicator(
                 color = Color.White,
                 modifier = Modifier
@@ -173,8 +218,37 @@ fun ControlesReproductor(reproductor: Player) {
             )
         }
 
+        if (mensajeError != null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = mensajeError,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+                if (onReintentar != null) {
+                    Text(
+                        text = "Reintentar",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.25f))
+                            .clickable { onReintentar() }
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         AnimatedVisibility(
-            visible = visible,
+            visible = visible && mensajeError == null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -192,7 +266,9 @@ fun ControlesReproductor(reproductor: Player) {
                 Slider(
                     value = progreso,
                     onValueChange = { valor ->
-                        reproductor.seekTo((valor * duracion).toLong())
+                        if (duracion > 0L) {
+                            reproductor.seekTo((valor * duracion).toLong())
+                        }
                     },
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
@@ -207,7 +283,7 @@ fun ControlesReproductor(reproductor: Player) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${formatearTiempo(reproductor.currentPosition)} / ${formatearTiempo(duracion)}",
+                        text = "${formatearTiempo(posicion)} / ${formatearTiempo(duracion)}",
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -245,9 +321,11 @@ fun ControlesReproductor(reproductor: Player) {
                         }
 
                         IconButton(onClick = {
-                            reproductor.seekTo(
-                                (reproductor.currentPosition + 10_000L).coerceAtMost(duracion)
-                            )
+                            if (duracion > 0L) {
+                                reproductor.seekTo(
+                                    (reproductor.currentPosition + 10_000L).coerceAtMost(duracion)
+                                )
+                            }
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Forward10,

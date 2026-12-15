@@ -18,26 +18,37 @@ fun PantallaAudio() {
                 id = 1,
                 titulo = "SoundHelix Song 1",
                 artista = "SoundHelix",
-                urlAudio = MediaEjemplos.AUDIO_MP3
+                urlAudio = MediaEjemplos.AUDIO_MP3,
+                tipo = TipoMedia.AUDIO
             ),
             PistaAudio(
                 id = 2,
-                titulo = "SoundHelix Song 2",
-                artista = "SoundHelix",
-                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+                titulo = "Big Buck Bunny (Video MP4)",
+                artista = "Blender Foundation",
+                urlAudio = MediaEjemplos.VIDEO_MP4,
+                tipo = TipoMedia.VIDEO
             ),
             PistaAudio(
                 id = 3,
-                titulo = "SoundHelix Song 3",
+                titulo = "SoundHelix Song 2",
                 artista = "SoundHelix",
-                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                tipo = TipoMedia.AUDIO
             ),
             PistaAudio(
                 id = 4,
+                titulo = "Tears of Steel (Stream HLS)",
+                artista = "Blender Foundation",
+                urlAudio = MediaEjemplos.VIDEO_HLS,
+                tipo = TipoMedia.VIDEO
+            ),
+            PistaAudio(
+                id = 5,
                 titulo = "SoundHelix Song 4 (Con Portada)",
                 artista = "SoundHelix",
                 urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-                urlPortada = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
+                urlPortada = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+                tipo = TipoMedia.AUDIO
             )
         )
     }

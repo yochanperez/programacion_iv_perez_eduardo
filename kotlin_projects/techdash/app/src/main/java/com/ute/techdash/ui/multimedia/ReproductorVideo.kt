@@ -1,6 +1,7 @@
 package com.ute.techdash.ui.multimedia
 
 import android.net.Uri
+import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,88 +39,108 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import android.view.TextureView
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.delay
 
 @Composable
 fun ReproductorVideo(
-    uri:      Uri,
+    uri: Uri,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Crear y recordar el reproductor
     val reproductor = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
+            playWhenReady = true
             prepare()
-            playWhenReady = true   // reproducir automáticamente
         }
     }
 
-    // Limpiar el reproductor cuando el composable sale de la composición
+    var wasPlayingBeforePause by remember(uri) { mutableStateOf(false) }
+
     DisposableEffect(reproductor) {
         onDispose {
-            reproductor.release()  // IMPORTANTE — liberar recursos
+            reproductor.release()
         }
     }
 
-    // Pausar/reanudar según el ciclo de vida
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+    DisposableEffect(lifecycleOwner, reproductor) {
+        val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE  -> reproductor.pause()
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> reproductor.play()
+                Lifecycle.Event.ON_PAUSE -> {
+                    wasPlayingBeforePause = reproductor.isPlaying || reproductor.playWhenReady
+                    reproductor.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (wasPlayingBeforePause) {
+                        reproductor.play()
+                    }
+                }
                 else -> {}
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     Box(modifier = modifier.background(Color.Black)) {
-        // Superficie de video
-        // TextureView no tiene problemas de z-order en Compose (funciona en Android 9-11+)
-        // SurfaceView (que usa PlayerView internamente) puede mostrar negro en versiones antiguas
         AndroidView(
-            factory  = { ctx ->
-                TextureView(ctx).also { tv ->
-                    reproductor.setVideoTextureView(tv)
+            factory = { ctx ->
+                TextureView(ctx).apply {
+                    reproductor.setVideoTextureView(this)
                 }
+            },
+            update = { tv ->
+                reproductor.setVideoTextureView(tv)
+            },
+            onRelease = { tv ->
+                reproductor.clearVideoTextureView(tv)
             },
             modifier = Modifier.fillMaxSize()
         )
 
-        // Controles personalizados
         ControlesVideo(reproductor = reproductor)
     }
 }
 
 @Composable
 fun ControlesVideo(reproductor: Player) {
-    var reproduciendo by remember { mutableStateOf(reproductor.isPlaying) }
-    var progreso      by remember { mutableFloatStateOf(0f) }
-    var duracion      by remember { mutableLongStateOf(0L) }
+    var reproduciendo by remember(reproductor) { mutableStateOf(reproductor.isPlaying) }
+    var progreso by remember(reproductor) { mutableFloatStateOf(0f) }
+    var duracion by remember(reproductor) { mutableLongStateOf(0L) }
+    var posicion by remember(reproductor) { mutableLongStateOf(0L) }
 
-    // Actualizar progreso periódicamente
     LaunchedEffect(reproductor) {
         while (true) {
             reproduciendo = reproductor.isPlaying
-            progreso      = if (reproductor.duration > 0)
-                reproductor.currentPosition.toFloat() / reproductor.duration
-            else 0f
-            duracion = reproductor.duration
-            kotlinx.coroutines.delay(500)
+            val rawDuration = reproductor.duration
+            val validDuration = if (rawDuration != C.TIME_UNSET && rawDuration > 0L) rawDuration else 0L
+            val currentPos = reproductor.currentPosition.coerceAtLeast(0L)
+
+            duracion = validDuration
+            posicion = currentPos
+            progreso = if (validDuration > 0L) {
+                (currentPos.toFloat() / validDuration.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            delay(500)
         }
     }
 
     Box(
-        modifier         = Modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
         contentAlignment = Alignment.BottomCenter
@@ -131,11 +152,10 @@ fun ControlesVideo(reproductor: Player) {
                 .background(Color.Black.copy(alpha = 0.6f))
                 .padding(12.dp)
         ) {
-            // Barra de progreso
             LinearProgressIndicator(
                 progress = { progreso },
                 modifier = Modifier.fillMaxWidth(),
-                color    = Color.White
+                color = Color.White
             )
 
             Spacer(Modifier.height(8.dp))
@@ -143,43 +163,40 @@ fun ControlesVideo(reproductor: Player) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment     = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Tiempo actual / duración
                 Text(
-                    "${formatearTiempo(reproductor.currentPosition)} / ${formatearTiempo(duracion)}",
+                    "${formatearTiempo(posicion)} / ${formatearTiempo(duracion)}",
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium
                 )
 
-                // Controles
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Retroceder 10s
                     IconButton(onClick = {
-                        reproductor.seekTo((reproductor.currentPosition - 10_000).coerceAtLeast(0))
+                        reproductor.seekTo((reproductor.currentPosition - 10_000L).coerceAtLeast(0L))
                     }) {
                         Icon(Icons.Default.Replay10, null, tint = Color.White)
                     }
 
-                    // Play / Pause
                     IconButton(onClick = {
-                        if (reproductor.isPlaying) reproductor.pause()
-                        else reproductor.play()
+                        if (reproductor.isPlaying) {
+                            reproductor.pause()
+                        } else {
+                            reproductor.play()
+                        }
                     }) {
                         Icon(
                             if (reproduciendo) Icons.Default.Pause else Icons.Default.PlayArrow,
                             null,
-                            tint     = Color.White,
+                            tint = Color.White,
                             modifier = Modifier.size(32.dp)
                         )
                     }
 
-                    // Avanzar 10s
                     IconButton(onClick = {
-                        reproductor.seekTo(
-                            (reproductor.currentPosition + 10_000)
-                                .coerceAtMost(reproductor.duration)
-                        )
+                        if (duracion > 0L) {
+                            reproductor.seekTo((reproductor.currentPosition + 10_000L).coerceAtMost(duracion))
+                        }
                     }) {
                         Icon(Icons.Default.Forward10, null, tint = Color.White)
                     }
@@ -190,10 +207,10 @@ fun ControlesVideo(reproductor: Player) {
 }
 
 fun formatearTiempo(ms: Long): String {
-    if (ms <= 0) return "0:00"
-    val seg  = (ms / 1000) % 60
-    val min  = (ms / 1000) / 60
-    val hora = min / 60
-    return if (hora > 0) "%d:%02d:%02d".format(hora, min % 60, seg)
-    else                 "%d:%02d".format(min, seg)
+    if (ms <= 0L) return "0:00"
+    val seg = (ms / 1000L) % 60L
+    val min = (ms / 1000L) / 60L
+    val hora = min / 60L
+    return if (hora > 0L) "%d:%02d:%02d".format(hora, min % 60L, seg)
+    else "%d:%02d".format(min, seg)
 }

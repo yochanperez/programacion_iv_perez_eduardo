@@ -29,15 +29,17 @@ fun PantallaAudioMp() {
                 ponente = "Dra. Elena Torres",
                 sala = "Auditorio Magna A",
                 horario = "09:00 - 10:30",
-                urlAudio = MediaEjemplosMp.PODCAST_SESION_MP3
+                urlAudio = MediaEjemplosMp.PODCAST_SESION_MP3,
+                tipo = TipoMedia.AUDIO
             ),
             SesionAudioMp(
                 id = 2,
-                tituloPonencia = "Kotlin Multiplatform & Compose",
+                tituloPonencia = "Keynote Grabado: Big Buck Bunny (MP4)",
                 ponente = "Ing. Mateo Valdés",
                 sala = "Laboratorio Cloud 3",
                 horario = "11:00 - 13:00",
-                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+                urlAudio = MediaEjemplosMp.KEYNOTE_GRABADO_MP4,
+                tipo = TipoMedia.VIDEO
             ),
             SesionAudioMp(
                 id = 3,
@@ -45,7 +47,8 @@ fun PantallaAudioMp() {
                 ponente = "MSc. Sofía Mendoza",
                 sala = "Sala Innovación B",
                 horario = "14:30 - 15:30",
-                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+                urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+                tipo = TipoMedia.AUDIO
             ),
             SesionAudioMp(
                 id = 4,
@@ -54,7 +57,8 @@ fun PantallaAudioMp() {
                 sala = "Salón Ejecutivo VIP",
                 horario = "16:00 - 17:15",
                 urlAudio = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-                urlPortada = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
+                urlPortada = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+                tipo = TipoMedia.AUDIO
             )
         )
     }
