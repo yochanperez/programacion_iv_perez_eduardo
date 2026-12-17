@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.shopapp.presentation.navigation.ShopAppNavGraph
 import com.shopapp.theme.ShopAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -18,7 +19,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ShopAppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    VerificationScreen()
+                    ShopAppNavGraph()
                 }
             }
         }
